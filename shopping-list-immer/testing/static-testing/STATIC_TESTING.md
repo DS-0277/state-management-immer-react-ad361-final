@@ -36,13 +36,12 @@ The manual review examined the following areas:
 npm run lint
 ```
 
-**Results:**
-
+**Initial Results:**
 - ESLint executed successfully.
 - No errors were reported.
 - No warnings were reported.
 
-**Status:** PASS
+**Initial Status:** PASS
 
 ### Production Build Verification
 
@@ -52,44 +51,78 @@ npm run lint
 npm run build
 ```
 
-**Results:**
-
+**Initial Results:**
 - Vite version: 8.0.10
 - Modules transformed: 23
 - Build errors: 0
 - Build time: 1.04 seconds
 
-The production build completed successfully.
+**Initial Status:** PASS
+
+## 4. Corrections Implemented
+
+The following corrections were made to `ShoppingListWithImmer.jsx`:
+
+1. Added validation to prevent shopping list items with empty names.
+2. Added quantity validation to reject invalid, zero, and negative values.
+3. Added a check to verify that an item exists before updating it.
+
+These changes improve input validation and help prevent unexpected application behavior.
+
+## 5. Post-Correction Verification
+
+After implementing the corrections, automated static analysis and production build verification were performed again.
+
+### ESLint Results
+
+**Command:**
+
+```bash
+npm run lint
+```
+
+**Result:** No errors or warnings reported.
 
 **Status:** PASS
 
-## 4. Recommended Corrections
+### Production Build Results
 
-Based on the manual review, the following improvements are recommended:
+**Command:**
 
-1. Prevent users from adding shopping list items without a name.
-2. Reject invalid, zero, or negative quantities.
-3. Verify that an item exists before attempting to update it.
+```bash
+npm run build
+```
 
-These corrections will improve input validation and prevent unexpected application behavior.
+**Results:**
+- Vite version: 8.0.10
+- Modules transformed: 23
+- Build errors: 0
+- Build time: 255 ms
+- Updated JavaScript bundle: 204.36 kB
 
-## 5. Correction Evidence
+**Status:** PASS
 
-Screenshots will be collected to demonstrate the original findings and the corrections implemented.
+## 6. Correction Evidence
+
+The following screenshots will be included:
 
 | Evidence | Description |
 |---|---|
-| eslint-results.png | Successful ESLint execution |
-| build-results.png | Successful production build |
+| eslint-results.png | Initial ESLint results |
+| build-results.png | Initial production build |
 | before-corrections.png | Original application behavior |
 | after-corrections.png | Corrected application behavior |
+| eslint-after-fixes.png | ESLint results after corrections |
+| build-after-fixes.png | Production build after corrections |
 
-## 6. Final Status
+## 7. Final Status
 
-The initial manual source-code review and automated static analysis have been completed.
+The manual source-code review and automated static analysis have been completed.
 
-ESLint completed without reported errors or warnings, and the production build was successful.
+Three areas for improvement were identified and corresponding code corrections were implemented.
 
-The manual review identified three areas requiring improvement. Implementation and verification of the recommended corrections are still pending.
+ESLint completed successfully without reported errors or warnings both before and after corrections. The production build also completed successfully after the changes.
 
-**Overall Static Testing Status: IN PROGRESS**
+**Static Testing Status: COMPLETED**
+
+**Note:** Browser-based verification of the corrected input validation should also be performed and documented during black-box testing.
