@@ -10,22 +10,61 @@ function ShoppingListWithImmer() {
     const [notes, setNotes] = useState('');
 
     // Add Item
-    const addItem = (name, quantity, category, notes) => {
-        updateShoppingList(draft => {
-            draft.push({ id: Date.now(), name: name, quantity: Number(quantity), details: { category: category, notes: notes} });
+const addItem = (name, quantity, category, notes) => {
+    const trimmedName = name.trim();
+    const parsedQuantity = Number(quantity);
+
+    if (!trimmedName) {
+        alert("Please enter an item name.");
+        return;
+    }
+
+    if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
+        alert("Please enter a valid positive quantity.");
+        return;
+    }
+
+    updateShoppingList(draft => {
+        draft.push({
+            id: Date.now(),
+            name: trimmedName,
+            quantity: parsedQuantity,
+            details: {
+                category: category,
+                notes: notes
+            }
         });
-    };
+    });
+};
 
     // Update Item
-    const updateItem = (id, name, quantity, category, notes) => {
-        updateShoppingList(draft => {
-            const matchedItem = draft.find(item => item.id === id)
-            matchedItem.name = name;
-            matchedItem.quantity = Number(quantity);
-            matchedItem.details.category = category;
-            matchedItem.details.notes = notes;
-        });
-    };
+const updateItem = (id, name, quantity, category, notes) => {
+    const trimmedName = name.trim();
+    const parsedQuantity = Number(quantity);
+
+    if (!trimmedName) {
+        alert("Please enter an item name.");
+        return;
+    }
+
+    if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
+        alert("Please enter a valid positive quantity.");
+        return;
+    }
+
+    updateShoppingList(draft => {
+        const matchedItem = draft.find(item => item.id === id);
+
+        if (!matchedItem) {
+            return;
+        }
+
+        matchedItem.name = trimmedName;
+        matchedItem.quantity = parsedQuantity;
+        matchedItem.details.category = category;
+        matchedItem.details.notes = notes;
+    });
+};
 
     // Remove Item
     const removeItem = (id) => {
