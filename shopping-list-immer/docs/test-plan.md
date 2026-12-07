@@ -13,13 +13,13 @@ Application: Shopping List with Immer (React, Vite, Immer). Features tested: add
   - Removing items
   - Input validation
 - Out of scope:
-  - Saving the list after a refresh
+  - Data persistence (the app has none)
   - Visual design and style
 
 ## Test environment and tools
 - Browser: Chrome
 - Terminal: Node.js (v24.12.0)
-- Library/Tool: React, Vite, Immer, Vitest, React Testing Library, ESLint
+- Library/Tool: React, Vite, Immer, use-immer, React 19, Vitest, React Testing Library, ESLint
 - Track/Host: Git/GitHub
 
 ## Test approach
@@ -30,19 +30,26 @@ Application: Shopping List with Immer (React, Vite, Immer). Features tested: add
 - AI-assisted testing - Use at least three prompts and check answers against the code
 
 ## Risks
-- A fix breaks another feature, so we rerun the automated tests after each fix
+- A fix breaks another feature, so we rerun the automated tests and the related black-box cases after each fix
 - AI gives wrong suggestions, so we check them against the code and run tests
-- `updateItem` may fail when an item id is missing, so we cover it with a test and report it as a defect
+- `updateItem` does nothing, with no error or alert, when the item id is not found, so we cover it with a test and report it as a low-severity defect
+- `Date.now()` ids can repeat for items added in the same millisecond, so update or remove may hit the wrong item; we test this with a fixed `Date.now`
+- `Number()` may convert input unexpectedly (e.g. '1e3' becomes 1000, spaces become 0), so we test these plus negatives and decimals
+- A mocked `window.alert` can hide validation gaps, so tests check the alert message and that the list is unchanged
 
 ## Entry and exit criteria
 - Entry criteria:
   - The app starts successfully
   - The code is on GitHub
   - Any needed tools are installed
+  - Expected results for each field, including alert behavior, are listed in the black-box test cases
 - Exit criteria:
   - All planned tests have been run and recorded
   - There are at least 6 black-box test cases and 4 automated tests
   - Remaining bugs are documented
+  - All automated tests pass and no high-severity defect in add, update or remove stays open
+  - Coverage report generated, and uncovered lines or branches explained
+  - Static testing and ESLint results recorded, 6+ black-box cases using 2+ techniques, 2+ defect reports and 3+ AI uses recorded
 
 ## Test deliverables
 - Test plan
