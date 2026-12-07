@@ -122,8 +122,145 @@ Design test cases for each of the three functions. Give no more than 8 test case
   - **Documented risk (not tested manually):** `Date.now()` ids can collide if two items are added in the same millisecond. This is unlikely by hand, so it is recorded as a risk only.
 
 
-## AI Use 2: <short title>
-(same five items)
+## AI Use 2: Writing automated tests from the accepted cases
+- **Tool:** Claude (Anthropic), in a new chat
+- **Testing activity supported:** Writing automated tests. The accepted cases from AI Use 1 were turned into Vitest and React Testing Library tests that run through the UI.
+- **Context provided:**
+  - The real code of `addItem`, `updateItem` and `removeItem`, plus the `useImmer` state line.
+  - UI details: the four top inputs and their placeholders, the ADD, UPDATE and REMOVE buttons, and the exact text each item renders. UPDATE reads the top inputs, and ADD does not clear them.
+  - An instruction to mock `window.alert` with `vi.spyOn` and to mock `Date.now` when a test adds more than one item, so ids stay unique.
+  - The 17 accepted cases that can be reached through the UI: A1-A8, U1-U3, U6-U8 and R1-R3. One test per case ID, and no extra tests.
+  - U4, U5 and R4-R7 were excluded in the prompt because they can only be decided by reading the code.
+- **Complete prompt:**
+
+```text
+You are a test automation engineer. Write one Vitest test file, src/ShoppingListWithImmer.test.jsx, for a React 19 shopping list component. Use Vitest, React Testing Library (@testing-library/react), @testing-library/user-event and @testing-library/jest-dom, with the jsdom environment. Import the component with: import ShoppingListWithImmer from './ShoppingListWithImmer'; (default export). Return only the complete test file, then a short list of any assumptions.
+
+COMPONENT UNDER TEST (verbatim code):
+
+const [shoppingList, updateShoppingList] = useImmer([]);
+
+const addItem = (name, quantity, category, notes) => {
+    const trimmedName = name.trim();
+    const parsedQuantity = Number(quantity);
+
+    if (!trimmedName) {
+        alert("Please enter an item name.");
+        return;
+    }
+
+    if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
+        alert("Please enter a valid positive quantity.");
+        return;
+    }
+
+    updateShoppingList(draft => {
+        draft.push({
+            id: Date.now(),
+            name: trimmedName,
+            quantity: parsedQuantity,
+            details: {
+                category: category,
+                notes: notes
+            }
+        });
+    });
+};
+
+const updateItem = (id, name, quantity, category, notes) => {
+    const trimmedName = name.trim();
+    const parsedQuantity = Number(quantity);
+
+    if (!trimmedName) {
+        alert("Please enter an item name.");
+        return;
+    }
+
+    if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
+        alert("Please enter a valid positive quantity.");
+        return;
+    }
+
+    updateShoppingList(draft => {
+        const matchedItem = draft.find(item => item.id === id);
+
+        if (!matchedItem) {
+            return;
+        }
+
+        matchedItem.name = trimmedName;
+        matchedItem.quantity = parsedQuantity;
+        matchedItem.details.category = category;
+        matchedItem.details.notes = notes;
+    });
+};
+
+const removeItem = (id) => {
+    updateShoppingList(draft => {
+        const filterShoppingList = draft.filter(item => item.id !== id);
+        return filterShoppingList;
+    });
+};
+
+UI DETAILS (the functions are not exported, so test only through the UI):
+- Four text inputs at the top with placeholders "Item Name", "Quantity", "Category", "Notes" (all type="text", so quantity is always a string). Use screen.getByPlaceholderText.
+- One "ADD" button at the top calls addItem with the top input values.
+- Each item renders: <h2>Item Name: {name}</h2>, <p>Quantity: {quantity}</p>, <p>Category: {category}</p>, <p>Notes: {notes}</p>, plus an "UPDATE" button and a "REMOVE" button.
+- UPDATE does NOT use per-item inputs. It sends the current values of the four TOP inputs plus that item's id. To update an item, first clear and retype the top inputs, then click that item's UPDATE button.
+- ADD does not clear the top inputs. Call user.clear() on each input before typing the next values.
+- Use getAllByRole("button", { name: "UPDATE" }) and the same for "REMOVE", and pick the item by index.
+
+TEST SETUP:
+- Use userEvent.setup() and render a fresh <ShoppingListWithImmer /> in each test.
+- In beforeEach, mock the alert with: const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {}); In afterEach, call vi.restoreAllMocks().
+- ids come from Date.now(). Whenever a test adds two or more items, mock Date.now with vi.spyOn(Date, "now") using mockReturnValueOnce(1000).mockReturnValueOnce(2000) (and so on) so ids are unique.
+- Assert alert text exactly: "Please enter an item name." or "Please enter a valid positive quantity.". When validation fails, assert that no item appears (queryByText(/Item Name:/) is null) or that the existing item is unchanged.
+- Assert displayed text with the exact strings "Item Name: Milk", "Quantity: 2", "Category: Dairy", "Notes: 2%".
+- Put the case ID at the start of every test name, for example it("A1: adds a normal item with all fields", ...). Use describe blocks "addItem", "updateItem" and "removeItem". Write exactly one test per case ID below (17 tests), with no extra tests.
+
+CASES TO IMPLEMENT (all reachable through the UI):
+
+addItem:
+- A1: ADD with name "Milk", quantity "2", category "Dairy", notes "2%". Expect Item Name: Milk, Quantity: 2, Category: Dairy, Notes: 2%. No alert.
+- A2: ADD with name "Eggs", quantity "12", category and notes left empty. Expect the item is added with "Category: " and "Notes: " blank. No alert.
+- A3: ADD with name "  Milk  " (leading and trailing spaces), quantity "1.5". Expect "Item Name: Milk" (trimmed) and "Quantity: 1.5".
+- A4: ADD with name "Milk", quantity "0.0001". Expect the item is added and "Quantity: 0.0001" is shown.
+- A5: ADD "Milk" quantity "1" twice, with Date.now mocked to give different ids. Expect two separate items (two ADD results, two REMOVE buttons, and getAllByText("Item Name: Milk") has length 2).
+- A6: ADD with name "   " (spaces only), quantity "1". Expect the alert "Please enter an item name." and no item.
+- A7: ADD with name "Milk", quantity "0". Expect the alert "Please enter a valid positive quantity." and no item.
+- A8: ADD with name "Milk", quantity "abc". Expect the same quantity alert and no item.
+
+updateItem (add the item(s) first, then change the TOP inputs, then click UPDATE):
+- U1: Add "Milk"/"2"/"Dairy"/"2%". Clear the top inputs and type "Bread", "3", "Bakery", "wheat". Click UPDATE. Expect Bread / 3 / Bakery / wheat shown and "Item Name: Milk" gone. No alert.
+- U2: Add two items (mock Date.now for two ids). Update only the second. Expect the second changed and the first untouched.
+- U3: Add an item, then UPDATE with top name "  Bread  " and quantity "2". Expect "Item Name: Bread" shown (trimmed) and, to confirm exact storage, expect the h2 textContent to equal "Item Name: Bread".
+- U6: Add an item, then UPDATE with top name "" and quantity "1". Expect the alert "Please enter an item name." and the item unchanged.
+- U7: Add an item, then UPDATE with name "Bread" and quantity "-1". Expect the quantity alert and the item unchanged.
+- U8: Add an item, then UPDATE with name "Bread" and quantity "" (empty). Expect the quantity alert and the item unchanged.
+
+removeItem:
+- R1: Add three items (mock Date.now for three ids). Click REMOVE on the second. Expect the other two remain, in the original order.
+- R2: Add two items. Remove the first. Expect only the second remains.
+- R3: Add one item and remove it. Expect no items and no REMOVE buttons are left, and nothing crashes.
+
+EXCLUDED (do NOT write tests for these, they cannot be triggered from the UI): U4, U5 (missing id, empty list for updateItem) and R4, R5, R6, R7 (empty list, string id, missing id, undefined id for removeItem).
+
+STYLE RULES: Keep the file concise and readable. Use small helper functions (for example fillForm(user, name, quantity, category, notes) and addItem(user, ...)) to avoid repeating code. Do not invent behavior that is not in the code above. Do not add snapshot tests. Use await with every user-event call.
+```
+
+- **How I used the response:**
+  - I saved Claude's output unmodified as `src/ShoppingListWithImmer.ai.test.jsx` (committed on `white-box-branch`). Note: the prompt asked for the file name `src/ShoppingListWithImmer.test.jsx`.
+  - I ran it with Vitest. The 17 AI-written tests plus my 4 original white-box tests gave 21 passing tests.
+  - Mutation check: in `addItem` I changed `parsedQuantity <= 0` to `parsedQuantity < 0`. Only test A7 failed (alert called 0 times), which shows the suite catches a boundary bug. I then restored the code and all 21 tests passed again.
+  - Evidence: ![Mutation check: A7 fails](images/ai-use-2-mutation-fail.png)
+    *Figure: with `<= 0` changed to `< 0`, only A7 fails ("alert called 0 times").*
+  - ![All 21 tests pass](images/ai-use-2-all-pass.png)
+    *Figure: after restoring the code, all 21 tests pass (17 AI-generated and 4 original).*
+- **Accepted / revised / rejected:**
+  - **Accepted:** all 17 tests exactly as generated. I reviewed the generated code and found no issues, so I copied it without changes.
+  - **Revised:** none. I did not edit the AI-generated file.
+  - **Rejected:** nothing was generated and then rejected. Before running the prompt, I excluded 7 cases (U4, U5, R4-R7) because they cannot be reached through the UI. Those cases were verified by code reading in AI Use 1.
+  - The tests were checked by running them and by the mutation check above, not only by reading them.
 
 ## AI Use 3: <short title>
 (same five items)
