@@ -262,5 +262,128 @@ STYLE RULES: Keep the file concise and readable. Use small helper functions (for
   - **Rejected:** nothing was generated and then rejected. Before running the prompt, I excluded 7 cases (U4, U5, R4-R7) because they cannot be reached through the UI. Those cases were verified by code reading in AI Use 1.
   - The tests were checked by running them and by the mutation check above, not only by reading them.
 
-## AI Use 3: <short title>
-(same five items)
+## AI Use 3: Reviewing the test plan for gaps
+- **Tool:** Claude (Anthropic), in a new chat
+- **Testing activity supported:** Test planning. I asked Claude to review the Risks and Entry/Exit criteria sections of my test plan (`docs/test-plan.md`) for gaps, to check each statement against the app, and to suggest missing risks.
+- **Context provided:**
+  - App facts: one component (`src/ShoppingListWithImmer.jsx`) with `addItem`, `updateItem` and `removeItem`; four text inputs (name, quantity, category, notes); validation with `window.alert`; quantity stored as a number with `Number()`; item ids from `Date.now()`; no data kept after a page refresh; `updateItem` does nothing (no error, no alert) if the id is not found.
+  - The grading criteria for the project (test plan, static testing, black-box testing, white-box testing, defect management and AI-assisted testing, with their minimum counts).
+  - The current state of the work: 21 automated tests (Vitest, React Testing Library).
+  - The complete original test plan, pasted into the prompt.
+  - Instructions to do three things only, to be specific to this app, not to rewrite the plan, and to stay under 400 words.
+- **Complete prompt:**
+
+```text
+You are a senior QA reviewer. Review the test plan below for a small React 19 shopping list app (Vite, use-immer). The app has one component, src/ShoppingListWithImmer.jsx, with addItem, updateItem and removeItem. It has four text inputs (name, quantity, category, notes), validates with window.alert, stores quantity as a number via Number(), generates item ids with Date.now(), keeps no data after a page refresh, and updateItem does nothing (no error, no alert) if the id is not found. The project is graded on: test plan, static testing, black-box testing (at least 2 techniques, at least 6 cases), white-box testing (statement, branch, loop; at least 4 automated tests; coverage report), defect management (at least 2 defect reports), and AI-assisted testing. We currently have 21 automated tests (Vitest, React Testing Library).
+
+Do these three things only:
+1. List up to 5 weaknesses or missing items in the plan's Risks and Entry/Exit criteria sections. For each, say why it matters for THIS app and give a one-sentence fix.
+2. Check each plan statement against the app facts above and flag any statement that is inaccurate or unclear.
+3. Suggest at most 3 additional risks specific to this app that are not in the plan.
+
+Be specific to this app, do not give generic testing advice, and do not rewrite the whole plan. Keep the answer under 400 words.
+
+TEST PLAN:
+# Test Plan
+
+Application: Shopping List with Immer (React, Vite, Immer). Features tested: add, view, update, remove items, and handling of blank or invalid input.
+
+## Test objectives
+- Check that users can add, view, update and remove items for the shopping list.
+- Check how the application handles blank or invalid input.
+
+## Scope
+- In scope:
+  - Adding and viewing items
+  - Updating items
+  - Removing items
+  - Input validation
+- Out of scope:
+  - Saving the list after a refresh
+  - Visual design and style
+
+## Test environment and tools
+- Browser: Chrome
+- Terminal: Node.js (v24.12.0)
+- Library/Tool: React, Vite, Immer, Vitest, React Testing Library, ESLint
+- Track/Host: Git/GitHub
+
+## Test approach
+- Static testing - review code without running it, and run ESLint
+- Black-box testing - test the screen without relying on the code, using equivalence partitioning and boundary value analysis
+- White-box testing - write automated tests for statement, branch and loop coverage, and generate a coverage report
+- Defect management - report, prioritize, fix and retest bugs
+- AI-assisted testing - Use at least three prompts and check answers against the code
+
+## Risks
+- A fix breaks another feature, so we rerun the automated tests after each fix
+- AI gives wrong suggestions, so we check them against the code and run tests
+- `updateItem` may fail when an item id is missing, so we cover it with a test and report it as a defect
+
+## Entry and exit criteria
+- Entry criteria:
+  - The app starts successfully
+  - The code is on GitHub
+  - Any needed tools are installed
+- Exit criteria:
+  - All planned tests have been run and recorded
+  - There are at least 6 black-box test cases and 4 automated tests
+  - Remaining bugs are documented
+
+## Test deliverables
+- Test plan
+- Static, black-box and white-box testing documents
+- Automated test files and coverage report
+- Defect reports
+- AI prompts and explanations
+- Presentation slides
+- Partner contribution summary
+```
+
+- **How I used the response:**
+  - I ran the prompt once in a new Claude chat, exactly as written above, and copied the whole response unchanged (shown below).
+  - I checked each claim against the code and the app facts before changing anything.
+  - I then edited `docs/test-plan.md` using only the changes listed under "Accepted" and "Revised" below, and made no other changes. The edits were pushed in commit `0b025c4` on `test-plan-branch`.
+  - The original version of the plan is still in the git history of `test-plan-branch`, so the before and after can be compared.
+
+> ## 1. Weaknesses in Risks and Entry/Exit criteria
+>
+> | Weakness | Why it matters here | Fix |
+> |---|---|---|
+> | Exit criteria have no coverage requirement | Four tests could meet the count while missing validation branches or the `updateItem` not-found path. | "Coverage report generated, statement, branch and loop cases demonstrated, and every uncovered line or branch explained." |
+> | No pass/fail condition | "Run and recorded" is satisfied even if add or remove fails. | "All 21 automated tests pass and no high-severity defect in add, update or remove stays open." |
+> | Graded items are missing from exit criteria | You could "exit" without static testing, two black-box techniques, two defect reports or the AI work. | "Static testing and ESLint recorded, 6+ cases using 2+ techniques, 2+ defect reports, and 3+ AI prompts checked." |
+> | Entry criteria don't define expected behavior | Testers can't judge blank or invalid input across four fields without rules. | "Expected results for each field, including alert behavior, are written before testing starts." |
+> | Regression risk relies only on automated tests | A fix could break something on screen that the tests don't assert. | "After each fix, rerun the automated tests and the related black-box cases." |
+>
+> ## 2. Inaccurate or unclear statements
+>
+> - **"`updateItem` may fail when an item id is missing"**: unclear. It *does* nothing, with no error or alert. State that, and say why it is a defect (what should happen instead). Also check that this path is reachable through the UI or your tests.
+> - **"Blank or invalid input"**: unclear. Say which fields are required and what makes each invalid.
+> - **"Immer"**: incomplete. List `use-immer` too, and React 19.
+> - **"Saving the list after a refresh" (out of scope)**: could imply saving exists. Use "Data persistence (the app has none)."
+> - **"At least 6 black-box test cases and 4 automated tests"**: accurate as a minimum, but you already have 21 tests, so it is a weak exit bar.
+>
+> ## 3. Additional risks
+>
+> 1. **Duplicate ids:** `Date.now()` can repeat for items added in the same millisecond, so update or remove may hit the wrong item. Test with a fixed `Date.now()`.
+> 2. **Surprising quantity conversion:** `Number()` turns spaces into `0`, `"1e3"` into `1000` and `"abc"` into `NaN`. Include these, plus negatives and decimals, unless validation is meant to allow them.
+> 3. **Alerts hiding test gaps:** a mocked `window.alert` can leave validation untested if tests don't check it. Assert the message and that the list is unchanged, and reset the mock between tests.
+
+- **Accepted / revised / rejected:**
+  - **Accepted (applied as suggested, with the wording noted):**
+    - Pass/fail exit criterion. I worded it "all automated tests pass" instead of "all 21", so the number does not go out of date when tests are added. This matters because the original criterion was satisfied even if add or remove failed.
+    - Coverage-report exit criterion (statement, branch and loop cases demonstrated, and uncovered code explained). It fits the white-box requirements and the `updateItem` not-found path.
+    - Graded-items exit criterion (static testing and ESLint recorded, 6+ black-box cases with 2+ techniques, 2+ defect reports, 3+ AI prompts checked), so the plan cannot be "done" while a graded part is missing.
+    - Rewrite of the `updateItem` risk. It now says that `updateItem` does nothing, with no error and no alert, when the id is not found, and that this is reported as a low-severity defect. I checked this against the code (`if (!matchedItem) { return; }`), and it matches the app facts. The original word "fail" was unclear.
+    - Out-of-scope item changed to "Data persistence (the app has none)", which is accurate because the list is lost on refresh.
+    - `use-immer` and React 19 added to the tools list.
+    - New risk for duplicate `Date.now()` ids (two items added in the same millisecond could share an id). This agrees with the risk I had already noted in AI Use 1.
+    - New risk for `Number()` conversions (for example `"1e3"` becomes 1000 and spaces become 0), which I checked against how `addItem` handles quantity.
+  - **Revised:**
+    - Entry criterion: the AI suggested that expected results be "written before testing starts". I changed it to "expected results for each field, including alert behavior, are listed in the black-box test cases", because my partner writes the black-box cases and the expected results will live there.
+    - Regression risk: I extended it as suggested, so after each fix we rerun the automated tests and also the related black-box cases.
+    - Alert-mock risk: I kept it, but phrased it as "tests check the alert message and that the list is unchanged", which is what my tests already do (for example A6 and A7).
+  - **Rejected:**
+    - "Blank or invalid input is unclear": the Scope section already states it, and the fields and their rules will be listed in the black-box testing document.
+    - "Weak exit bar of 6 black-box cases and 4 automated tests": these numbers are the assignment minimums, so I kept them. The pass/fail and coverage criteria above make the bar stronger without changing them.
